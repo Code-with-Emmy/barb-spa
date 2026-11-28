@@ -1,24 +1,85 @@
 "use client";
 
-import { useState } from 'react';
-import { SplashScreen } from '@/components/SplashScreen';
-import { Navbar } from '@/components/Navbar';
-import { Section1Hero } from '@/components/Section1Hero';
-import { Section2Services } from '@/components/Section2Services';
-import { Section3Spa } from '@/components/Section3Spa';
-import { BookingSection } from '@/components/BookingSection';
+import React, { useCallback, useEffect, useState } from "react";
+import { DiscoverSvgSprite } from "@/components/discover/DiscoverIcons";
+import { DiscoverPreloader } from "@/components/discover/DiscoverPreloader";
+import { DiscoverHeaderMenu } from "@/components/discover/DiscoverHeaderMenu";
+import { DiscoverHero } from "@/components/discover/DiscoverHero";
+import { DiscoverHowShowcase } from "@/components/discover/DiscoverHowShowcase";
+import { DiscoverKollektivaTeam } from "@/components/discover/DiscoverKollektivaTeam";
+import { DiscoverSteps } from "@/components/discover/DiscoverSteps";
 
 export default function Home() {
-  const [showSplash, setShowSplash] = useState(true);
+  const [isLight, setIsLight] = useState(true);
+  const [introReady, setIntroReady] = useState(false);
+
+  useEffect(() => {
+    const html = document.documentElement;
+    html.classList.add("discover-landing");
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!reduced) {
+      html.classList.add("is-loading");
+    } else {
+      setIntroReady(true);
+    }
+
+    try {
+      const stored = localStorage.getItem("discover-light");
+      if (stored === "false") {
+        setIsLight(false);
+      } else {
+        setIsLight(true);
+      }
+    } catch {
+      setIsLight(true);
+    }
+
+    return () => {
+      html.classList.remove("discover-landing", "is-loading");
+    };
+  }, []);
+
+  const handleToggleTheme = useCallback(() => {
+    setIsLight((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("discover-light", String(next));
+      } catch {
+        // ignore storage restrictions
+      }
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("theme:changed", { detail: next }));
+      }
+      return next;
+    });
+  }, []);
+
+  const handlePreloaderComplete = useCallback(() => {
+    setIntroReady(true);
+  }, []);
 
   return (
-    <div className="bg-white">
-      {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
-      <Navbar />
-      <Section1Hero />
-      <Section2Services />
-      <BookingSection />
-      <Section3Spa />
+    <div className={`discover-shell ${isLight ? "light" : ""}`}>
+      <DiscoverSvgSprite />
+
+      <DiscoverPreloader onComplete={handlePreloaderComplete} />
+
+      <DiscoverHeaderMenu
+        isLight={isLight}
+        onToggleTheme={handleToggleTheme}
+        introReady={introReady}
+      />
+
+      <main className="page flex min-h-[100svh] flex-col overflow-x-hidden">
+        <DiscoverHero introReady={introReady} />
+
+        <DiscoverHowShowcase />
+
+        <DiscoverKollektivaTeam />
+
+        <DiscoverSteps />
+      </main>
     </div>
   );
 }
