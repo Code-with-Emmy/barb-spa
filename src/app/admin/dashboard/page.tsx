@@ -11,6 +11,24 @@ interface DashboardStats {
   revenue: number;
 }
 
+function StatCard({
+  title,
+  value,
+  subtitle,
+}: {
+  title: string;
+  value: string | number;
+  subtitle?: string;
+}) {
+  return (
+    <div className="bg-white rounded-2xl p-6 shadow-[0_4px_16px_rgba(0,0,0,0.08)]">
+      <h3 className="text-[#051A24]/70 text-sm mb-2">{title}</h3>
+      <p className="font-['PP_Mondwest'] text-3xl font-semibold text-[#051A24]">{value}</p>
+      {subtitle && <p className="text-[#051A24]/50 text-xs mt-1">{subtitle}</p>}
+    </div>
+  );
+}
+
 export default function AdminDashboard() {
   const [stats, setStats] = useState<DashboardStats>({
     totalAppointments: 0,
@@ -70,14 +88,6 @@ export default function AdminDashboard() {
 
     fetchStats();
   }, []);
-
-  const StatCard = ({ title, value, subtitle }: { title: string; value: string | number; subtitle?: string }) => (
-    <div className="bg-white rounded-2xl p-6 shadow-[0_4px_16px_rgba(0,0,0,0.08)]">
-      <h3 className="text-[#051A24]/70 text-sm mb-2">{title}</h3>
-      <p className="font-['PP_Mondwest'] text-3xl font-semibold text-[#051A24]">{value}</p>
-      {subtitle && <p className="text-[#051A24]/50 text-xs mt-1">{subtitle}</p>}
-    </div>
-  );
 
   if (loading) {
     return <div className="text-[#051A24]">Loading dashboard...</div>;

@@ -99,7 +99,7 @@ export function Section2Services() {
                 <span className="uppercase tracking-[0.22em] text-[11px] text-white/70">Client Voice</span>
               </div>
               <p className="text-[13px] sm:text-[13.5px] leading-[1.6] text-white/85 mb-4">
-                "The attention to detail is incredible. From the moment I walked in, I felt like a VIP. The stylists truly understand what you want and deliver beyond expectations."
+                &ldquo;The attention to detail is incredible. From the moment I walked in, I felt like a VIP. The stylists truly understand what you want and deliver beyond expectations.&rdquo;
               </p>
               <p className="text-sm font-semibold">
                 <span className="text-amber-400">James Mitchell</span>

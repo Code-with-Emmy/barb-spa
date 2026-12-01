@@ -33,7 +33,7 @@ export default function AppointmentsPage() {
     fetchAppointments();
   }, []);
 
-  const fetchAppointments = async () => {
+  async function fetchAppointments() {
     const { data, error } = await supabase
       .from('appointments')
       .select(`
@@ -51,7 +51,7 @@ export default function AppointmentsPage() {
       setAppointments(data || []);
     }
     setLoading(false);
-  };
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -214,7 +214,7 @@ export default function AppointmentsPage() {
                 </label>
                 <select
                   value={formData.status}
-                  onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
+                  onChange={(e) => setFormData({ ...formData, status: e.target.value as Appointment['status'] })}
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#051A24] focus:border-transparent"
                 >
                   <option value="pending">Pending</option>

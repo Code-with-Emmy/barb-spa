@@ -29,7 +29,7 @@ export default function BarbersPage() {
     fetchBarbers();
   }, []);
 
-  const fetchBarbers = async () => {
+  async function fetchBarbers() {
     const { data, error } = await supabase
       .from('barbers')
       .select('*')
@@ -41,7 +41,7 @@ export default function BarbersPage() {
       setBarbers(data || []);
     }
     setLoading(false);
-  };
+  }
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

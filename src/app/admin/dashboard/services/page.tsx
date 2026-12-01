@@ -31,7 +31,7 @@ export default function ServicesPage() {
     fetchServices();
   }, []);
 
-  const fetchServices = async () => {
+  async function fetchServices() {
     const { data, error } = await supabase
       .from('services')
       .select('*')
@@ -43,7 +43,7 @@ export default function ServicesPage() {
       setServices(data || []);
     }
     setLoading(false);
-  };
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -211,7 +211,7 @@ export default function ServicesPage() {
                 </label>
                 <select
                   value={formData.category}
-                  onChange={(e) => setFormData({ ...formData, category: e.target.value as any })}
+                  onChange={(e) => setFormData({ ...formData, category: e.target.value as Service['category'] })}
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#051A24] focus:border-transparent"
                 >
                   <option value="haircut">Haircut</option>

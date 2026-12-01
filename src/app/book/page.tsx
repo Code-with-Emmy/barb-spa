@@ -142,12 +142,15 @@ function ProgressiveBookInner() {
 
   // Sync theme with landing page
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem("discover-light");
-      if (stored === "false") setIsLight(false);
-    } catch {
-      // ignore
-    }
+    const frame = requestAnimationFrame(() => {
+      try {
+        const stored = localStorage.getItem("discover-light");
+        if (stored === "false") setIsLight(false);
+      } catch {
+        // ignore
+      }
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   const toggleTheme = () => {
@@ -181,12 +184,14 @@ function ProgressiveBookInner() {
     const idx = TEAM_ARTISANS.findIndex(
       (a) => a.name.toLowerCase() === personQuery.toLowerCase()
     );
-    if (idx !== -1) {
-      angRef.current = idx / N;
+    if (idx === -1) return;
+    angRef.current = idx / N;
+    const frame = requestAnimationFrame(() => {
       setDisplayAng(idx / N);
       setChosenPerson(TEAM_ARTISANS[idx]);
       setChosenOffer(TEAM_ARTISANS[idx].offers[0]);
-    }
+    });
+    return () => cancelAnimationFrame(frame);
   }, [personQuery, N]);
 
   // Auto-focus name blank when Stage 5 comes out

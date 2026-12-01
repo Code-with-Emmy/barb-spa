@@ -20,22 +20,24 @@ export default function Home() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (!reduced) {
       html.classList.add("is-loading");
-    } else {
-      setIntroReady(true);
     }
 
-    try {
-      const stored = localStorage.getItem("discover-light");
-      if (stored === "false") {
-        setIsLight(false);
-      } else {
+    // Defer the initial state sync by one frame so React does not perform a
+    // cascading update inside the effect body.
+    const frame = requestAnimationFrame(() => {
+      if (reduced) {
+        setIntroReady(true);
+      }
+      try {
+        const stored = localStorage.getItem("discover-light");
+        setIsLight(stored !== "false");
+      } catch {
         setIsLight(true);
       }
-    } catch {
-      setIsLight(true);
-    }
+    });
 
     return () => {
+      cancelAnimationFrame(frame);
       html.classList.remove("discover-landing", "is-loading");
     };
   }, []);
