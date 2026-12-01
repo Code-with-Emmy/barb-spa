@@ -1,50 +1,17 @@
-"use client";
-
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { signOut, isAdmin } from '@/lib/auth';
-import { LayoutDashboard, Scissors, Calendar, Users, Settings, LogOut } from 'lucide-react';
+import { LayoutDashboard, Scissors, Calendar, Users, Settings } from 'lucide-react';
 import Link from 'next/link';
+import { requireRole } from '@/lib/auth-server';
+import { SignOutButton } from '@/components/auth/SignOutButton';
 
-export default function AdminDashboardLayout({
+export const dynamic = 'force-dynamic';
+
+export default async function AdminDashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const router = useRouter();
-  const [isAuthorized, setIsAuthorized] = useState(false);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const checkAuth = async () => {
-      const adminCheck = await isAdmin();
-      if (!adminCheck) {
-        router.push('/auth/login');
-      } else {
-        setIsAuthorized(true);
-      }
-      setLoading(false);
-    };
-
-    checkAuth();
-  }, [router]);
-
-  const handleSignOut = async () => {
-    await signOut();
-    router.push('/auth/login');
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-[#051A24]">Loading...</div>
-      </div>
-    );
-  }
-
-  if (!isAuthorized) {
-    return null;
-  }
+  // Authoritative server-side guard. Middleware is only an early redirect.
+  await requireRole(['admin'], '/admin/dashboard');
 
   return (
     <div className="min-h-screen bg-white">
@@ -95,19 +62,11 @@ export default function AdminDashboardLayout({
           </Link>
         </nav>
 
-        <button
-          onClick={handleSignOut}
-          className="absolute bottom-6 left-6 right-6 flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-[#0D212C] transition-colors"
-        >
-          <LogOut className="w-5 h-5" />
-          Sign Out
-        </button>
+        <SignOutButton className="absolute bottom-6 left-6 right-6 flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-[#0D212C] transition-colors disabled:opacity-60" />
       </aside>
 
       {/* Main Content */}
-      <main className="ml-64 p-8">
-        {children}
-      </main>
+      <main className="ml-64 p-8">{children}</main>
     </div>
   );
 }

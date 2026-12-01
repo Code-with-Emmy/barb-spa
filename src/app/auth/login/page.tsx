@@ -1,68 +1,78 @@
-"use client";
+'use client';
 
-import React, { useEffect, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { getUserProfile, signIn } from "@/lib/auth";
-import { isSupabaseConfigured } from "@/lib/supabase";
-import { DiscoverSvgSprite } from "@/components/discover/DiscoverIcons";
+import React, { Suspense, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { DiscoverSvgSprite } from '@/components/discover/DiscoverIcons';
+import { isSupabaseConfigured } from '@/lib/supabase/client';
 
-export default function LoginPage() {
+const linkErrors: Record<string, string> = {
+  not_configured: 'Authentication is not configured in this environment.',
+  link_expired: 'That link has expired. Request a new one below.',
+  invalid_link: 'That sign-in link is not valid.',
+  inactive: 'This account is not active. Please contact support.',
+};
+
+function LoginForm() {
   const [isLight, setIsLight] = useState(true);
-  const [loginAs, setLoginAs] = useState<"customer" | "provider">("customer");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const next = searchParams.get('next') ?? '';
+  const linkError = searchParams.get('error');
+  const displayedError =
+    error || (linkError ? (linkErrors[linkError] ?? '') : '');
 
   useEffect(() => {
-    try {
-      if (localStorage.getItem("discover-light") === "false") {
-        setIsLight(false);
+    const frame = requestAnimationFrame(() => {
+      try {
+        if (localStorage.getItem('discover-light') === 'false') {
+          setIsLight(false);
+        }
+      } catch {
+        // ignore
       }
-    } catch {
-      // ignore
-    }
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setError("");
+    setError('');
 
-    if (!isSupabaseConfigured) {
-      router.push(loginAs === "provider" ? "/staff/dashboard" : "/book");
-      return;
-    }
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, next }),
+      });
+      const data = (await response.json()) as {
+        error?: string;
+        redirectTo?: string;
+      };
 
-    const { data, error: signInErr } = await signIn(email, password);
-
-    if (signInErr) {
-      setError(signInErr.message);
-      setLoading(false);
-      return;
-    }
-
-    if (data.user) {
-      const { data: profile } = await getUserProfile(data.user.id);
-      const role = profile?.role || data.user.user_metadata?.role;
-      if (role === "admin") {
-        router.push("/admin/dashboard");
-      } else if (role === "staff" || loginAs === "provider") {
-        router.push("/staff/dashboard");
-      } else {
-        router.push("/book");
+      if (!response.ok) {
+        setError(data.error ?? 'We could not sign you in.');
+        return;
       }
-    } else {
-      router.push(loginAs === "provider" ? "/staff/dashboard" : "/book");
+
+      router.push(data.redirectTo ?? '/account');
+      router.refresh();
+    } catch {
+      setError('Network error. Check your connection and try again.');
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <div
       className={`discover-shell ${
-        isLight ? "light" : ""
+        isLight ? 'light' : ''
       } min-h-screen flex flex-col justify-between px-4 py-6 sm:px-8`}
     >
       <DiscoverSvgSprite />
@@ -94,40 +104,21 @@ export default function LoginPage() {
             Welcome <span className="it text-[1.08em]">back.</span>
           </h1>
           <p className="mt-1.5 text-sm text-[var(--fonts-64)]">
-            Sign in as a customer or service provider
+            Sign in to manage your Barb Spa account
           </p>
         </div>
 
-        {/* Role Toggle */}
-        <div className="mb-6 grid grid-cols-2 gap-2 rounded-full bg-[var(--card-surface)] p-1.5 border border-[var(--lines)]">
-          <button
-            type="button"
-            onClick={() => setLoginAs("customer")}
-            className={`rounded-full py-2 text-xs font-medium border-0 cursor-pointer transition-all ${
-              loginAs === "customer"
-                ? "bg-[var(--btn-bg)] text-[var(--btn-ink)] font-semibold"
-                : "bg-transparent text-[var(--fonts-64)]"
-            }`}
-          >
-            Customer
-          </button>
-          <button
-            type="button"
-            onClick={() => setLoginAs("provider")}
-            className={`rounded-full py-2 text-xs font-medium border-0 cursor-pointer transition-all ${
-              loginAs === "provider"
-                ? "bg-[var(--btn-bg)] text-[var(--btn-ink)] font-semibold"
-                : "bg-transparent text-[var(--fonts-64)]"
-            }`}
-          >
-            Barber / Spa Provider
-          </button>
-        </div>
+        {!isSupabaseConfigured && (
+          <div className="mb-4 rounded-xl bg-amber-500/10 p-3 text-xs text-amber-700">
+            Authentication is not configured in this environment. Set the
+            Supabase environment variables to enable sign-in.
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
+          {displayedError && (
             <div className="rounded-xl bg-red-500/10 p-3 text-xs text-red-600 dark:text-red-400">
-              {error}
+              {displayedError}
             </div>
           )}
 
@@ -138,6 +129,7 @@ export default function LoginPage() {
             <input
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@email.com"
@@ -146,12 +138,21 @@ export default function LoginPage() {
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--fonts-64)]">
-              Password
-            </label>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label className="block text-xs font-medium text-[var(--fonts-64)]">
+                Password
+              </label>
+              <Link
+                href="/auth/forgot-password"
+                className="text-xs font-medium text-[var(--fonts-64)] underline underline-offset-4 hover:text-[var(--fonts-100)]"
+              >
+                Forgot password?
+              </Link>
+            </div>
             <input
               type="password"
               required
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
@@ -161,27 +162,42 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !isSupabaseConfigured}
             className="mt-2 h-12 w-full rounded-full bg-[var(--btn-bg)] text-sm font-semibold text-[var(--btn-ink)] border-0 cursor-pointer transition-colors hover:bg-[var(--accent)] disabled:opacity-50"
           >
-            {loading
-              ? "Signing in…"
-              : loginAs === "provider"
-              ? "Open Provider Dashboard →"
-              : "Continue to Booking →"}
+            {loading ? 'Signing in…' : 'Sign in →'}
           </button>
         </form>
+
+        <p className="mt-4 text-center text-[11px] leading-relaxed text-[var(--fonts-64)]">
+          Dashboard access is determined by your account permissions, not by the
+          sign-in form.
+        </p>
       </main>
 
       <footer className="text-center text-xs text-[var(--fonts-64)]">
-        New here?{" "}
+        New here?{' '}
         <Link
           href="/auth/signup"
           className="font-medium text-[var(--fonts-100)] underline underline-offset-4"
         >
-          Create a Customer or Provider account
+          Create an account
         </Link>
       </footer>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center text-sm text-neutral-500">
+          Loading…
+        </div>
+      }
+    >
+      <LoginForm />
+    </Suspense>
   );
 }
