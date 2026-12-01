@@ -1,207 +1,114 @@
-# Salon & Spa Booking System
+# Barb Spa
 
-A modern Next.js salon and spa appointment booking system with Supabase backend. Built with TypeScript, Tailwind CSS, and React, featuring Viktor Oddy design aesthetics.
+Barb Spa is a Next.js + Supabase application for discovering barbers and spas.
+Phase 1 produced the product/architecture documentation; Phase 2 establishes the
+security and authentication foundation required before marketplace features are
+built.
 
-## Features
+> **Phase 2 status:** security foundation implemented. Marketplace discovery,
+> booking transactions, and payments are intentionally **not** part of this
+> phase.
 
-### For Customers
-- **Multi-step Booking System**: Select barber, service, date, and time
-- **Barber Selection**: View barber profiles with photos and specialties
-- **Service Catalog**: Browse haircuts, spa treatments, and packages
-- **Real-time Availability**: See available time slots for the next 7 days
-- **Beautiful UI**: Viktor Oddy design aesthetics with smooth animations
+## What exists today
 
-### For Admins
-- **Dashboard**: Overview of appointments, revenue, and staff
-- **Barber Management**: Add, edit, and remove barbers with photo uploads
-- **Service Management**: Create and manage services with pricing
-- **Appointment Management**: View, update status, and manage all appointments
-- **Authentication**: Secure admin login with role-based access
+- Discover landing page (preserved visual identity and responsive layout).
+- Progressive booking interaction at `/book` — still a **prototype**: it stores
+  a local booking slip and does not create production bookings or payments.
+- Supabase SSR authentication: registration, email verification links, login,
+  logout, password reset, callback handling and session refresh.
+- Protected customer (`/account`), provider (`/staff/dashboard`) and
+  administrator (`/admin/dashboard`) areas with server-side role guards.
+- Row Level Security hardened in versioned migrations, including a fix for the
+  `profiles.role` privilege-escalation vulnerability.
+- Health endpoint (`/api/health`), security headers/CSP, structured logging,
+  error-monitoring scaffolding and basic auth rate limiting.
+- Vitest + React Testing Library tests, including real Postgres RLS tests via
+  PGlite, plus ESLint, Prettier and GitHub Actions CI.
 
-### For Staff
-- **Staff Portal**: View assigned appointments
-- **Status Updates**: Confirm or complete appointments
-- **Customer Details**: Access customer contact information
+## Tech stack
 
-## Tech Stack
+- Next.js 16 (App Router, Turbopack)
+- React 19, TypeScript, Tailwind CSS, GSAP, Lucide
+- Supabase Auth + Postgres, `@supabase/ssr`
+- Vitest, React Testing Library, PGlite
+- ESLint 9 (flat config), Prettier, GitHub Actions
 
-- **Framework**: Next.js 15 (App Router)
-- **Language**: TypeScript
-- **Database**: Supabase (PostgreSQL)
-- **Authentication**: Supabase Auth
-- **Storage**: Supabase Storage (for images)
-- **Styling**: Tailwind CSS
-- **Icons**: Lucide React
-- **Date Handling**: date-fns
+## Quick start
 
-## Prerequisites
-
-- Node.js 18+ installed
-- npm or yarn package manager
-- Supabase account (free tier works)
-
-## Installation
-
-1. Clone the repository and install dependencies:
 ```bash
 npm install
-```
-
-2. Set up Supabase:
-   - Create a new project at [supabase.com](https://supabase.com)
-   - Go to Project Settings > API to get your credentials
-   - Copy the project URL and anon key
-
-3. Configure environment variables:
-   - Copy `.env.local.example` to `.env.local`
-   - Fill in your Supabase credentials:
-   ```
-   NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-   SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
-   ```
-
-4. Set up the database:
-   - Go to your Supabase project > SQL Editor
-   - Run the SQL script from `supabase-schema.sql`
-   - This will create all necessary tables and policies
-
-5. Set up storage:
-   - Go to Storage > Create a new bucket named "barbers"
-   - Make it public
-   - Enable file uploads
-
-6. Create an admin user:
-   - Sign up at `/auth/signup`
-   - Go to Supabase > Authentication > Users
-   - Find your user and update their role to 'admin' in the profiles table
-
-7. Run the development server:
-```bash
+cp .env.local.example .env.local   # then fill in real values
 npm run dev
 ```
 
-8. Open [http://localhost:3000](http://localhost:3000) in your browser
+Open `http://localhost:3000`.
 
-## Available Scripts
+Without Supabase credentials the UI loads in a safe unconfigured state: auth
+forms are disabled instead of using a demo bypass.
 
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm start` - Start production server
-- `npm run lint` - Run ESLint
+## Scripts
 
-## Project Structure
+| Script | Purpose |
+| --- | --- |
+| `npm run dev` | Start the development server |
+| `npm run build` | Production build |
+| `npm start` | Run the production build |
+| `npm run lint` | ESLint (flat config) |
+| `npm run typecheck` | Generate route types and run `tsc --noEmit` |
+| `npm test` | All Vitest suites (unit, app, auth, RLS) |
+| `npm run test:db` | Postgres RLS/security tests via PGlite |
+| `npm run secrets:check` | Secret/environment tracking scan |
+| `npm run bundles:check` | Verify no service-role material in client bundles (run after build) |
+| `npm run format` / `format:check` | Prettier |
+| `npm run types:generate` | Regenerate DB types when Supabase CLI is linked |
+
+## Project layout
 
 ```
-salon-spa-booking/
-├── src/
-│   ├── app/
-│   │   ├── auth/
-│   │   │   ├── login/           # Login page
-│   │   │   └── signup/          # Signup page
-│   │   ├── admin/
-│   │   │   └── dashboard/
-│   │   │       ├── layout.tsx   # Admin dashboard layout
-│   │   │       ├── page.tsx     # Admin dashboard home
-│   │   │       ├── barbers/     # Barber management
-│   │   │       ├── services/    # Service management
-│   │   │       └── appointments/# Appointment management
-│   │   ├── staff/
-│   │   │   └── dashboard/
-│   │   │       ├── layout.tsx   # Staff portal layout
-│   │   │       └── page.tsx     # Staff appointments
-│   │   ├── globals.css          # Global styles, fonts, animations
-│   │   ├── layout.tsx           # Root layout
-│   │   └── page.tsx             # Landing page with booking
-│   ├── components/
-│   │   ├── Button.tsx           # Reusable button component
-│   │   ├── HeroSection.tsx      # Hero section
-│   │   ├── InfiniteMarquee.tsx  # Scrolling image marquee
-│   │   ├── TestimonialQuoteSection.tsx
-│   │   ├── PricingSection.tsx   # Pricing cards
-│   │   ├── TestimonialCarousel.tsx
-│   │   ├── ProjectsSection.tsx
-│   │   ├── PartnerSection.tsx
-│   │   ├── Footer.tsx
-│   │   ├── CopyrightBar.tsx
-│   │   ├── BottomNav.tsx
-│   │   └── BookingSection.tsx   # Multi-step booking form
-│   ├── hooks/
-│   │   └── useInViewAnimation.ts
-│   └── lib/
-│       ├── supabase.ts           # Supabase client
-│       └── auth.ts              # Authentication helpers
-├── public/
-│   └── PPMondwest-Regular.woff2
-├── supabase-schema.sql          # Database schema
-├── .env.local.example
-├── package.json
-├── tsconfig.json
-├── tailwind.config.ts
-└── next.config.js
+src/app/                 App Router routes, auth API handlers, health endpoint
+src/components/          Landing/Discover UI and shared components
+src/lib/supabase/        Browser, server, admin and middleware clients
+src/lib/auth-server.ts   Server-side authentication/authorization guards
+src/lib/security/        Rate limiting
+src/middleware.ts        Session refresh + anonymous redirects
+src/types/database.ts    Hand-maintained DB types (generation blocked locally)
+supabase/migrations/     Versioned Phase 2 migrations
+tests/                   RLS, security, auth-route and app tests
+scripts/                 Secret scan and client-bundle checks
+docs/                    Environment, database, auth, security, CI, observability
 ```
 
-## Database Schema
+## Security model in one paragraph
 
-The application uses the following tables:
+Postgres RLS is the final authority. `profiles.role`, `profiles.status` and
+administrative fields are not writable by account owners: table privileges are
+limited to `full_name`, `phone` and `avatar_url`, and a trigger blocks privileged
+field changes even if a grant regresses. Privileged role changes go through the
+audited `admin_set_user_role` RPC, which requires an active administrator and
+writes to `admin_activity_logs`. Server layouts re-check roles on every request;
+middleware only refreshes sessions and provides an early redirect. New signups
+are always `customer`, and provider intent is onboarding metadata only.
 
-- **profiles**: User profiles with roles (admin, staff, customer)
-- **barbers**: Barber profiles with photos and specialties
-- **services**: Service catalog with pricing and duration
-- **appointments**: Booking records with status tracking
-- **barber_availability**: Barber availability schedules
+## Documentation
 
-## User Roles
+- [Environment setup](docs/ENVIRONMENT.md)
+- [Database migrations and RLS](docs/DATABASE.md)
+- [Authentication architecture](docs/AUTHENTICATION.md)
+- [Security architecture decision record](docs/SECURITY.md)
+- [CI and verification](docs/CI.md)
+- [Observability](docs/OBSERVABILITY.md)
+- [Contributing](CONTRIBUTING.md)
 
-- **Admin**: Full access to dashboard, can manage barbers, services, and appointments
-- **Staff**: Can view and manage their assigned appointments
-- **Customer**: Can book appointments through the public interface
+## Required external access still missing
 
-## Customization
+The local workspace has no Supabase project credentials, no Supabase CLI login
+and no running Docker daemon. As a result:
 
-### Adding Barbers
+- Official `supabase gen types` generation could not run; `src/types/database.ts`
+  is hand-maintained from migrations.
+- Live email verification, password reset delivery and remote RLS validation
+  could not be exercised against a real Supabase project.
+- Staging/production Supabase projects and Vercel environment separation still
+  need to be provisioned by an owner with access.
 
-1. Log in as admin at `/admin/dashboard`
-2. Go to Barbers section
-3. Click "Add Barber"
-4. Upload photo, enter details, and save
-
-### Adding Services
-
-1. Log in as admin at `/admin/dashboard`
-2. Go to Services section
-3. Click "Add Service"
-4. Enter service details, price, and duration
-
-### Managing Appointments
-
-- **Admin**: View all appointments at `/admin/dashboard/appointments`
-- **Staff**: View assigned appointments at `/staff/dashboard`
-
-### Changing Colors
-
-The color palette is defined in Tailwind CSS classes:
-- Primary dark: `#051A24`
-- Secondary dark: `#0D212C`
-- Light text: `#F6FCFF`, `#E0EBF0`
-- Body text: `#051A24`
-
-## Security Notes
-
-- Never commit `.env.local` to version control
-- Use Supabase Row Level Security (RLS) policies
-- Service role key should only be used server-side
-- Admin users should be manually assigned in the database
-
-## Future Enhancements
-
-- Email notifications for booking confirmations
-- SMS reminders for appointments
-- Payment processing integration
-- Calendar integration (Google Calendar, Outlook)
-- Customer booking history
-- Analytics and reporting dashboard
-
-## License
-
-This project is open source and available for personal and commercial use.
+See [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md) for the exact checklist.
