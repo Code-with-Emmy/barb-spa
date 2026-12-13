@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { getCurrentUser } from '@/lib/auth';
 
@@ -19,24 +19,7 @@ export default function StaffDashboard() {
   const [loading, setLoading] = useState(true);
   const [barberId, setBarberId] = useState<string | null>(null);
 
-  async function fetchBarberId() {
-    const { user } = await getCurrentUser();
-    if (!user) return;
-
-    const { data: barber } = await supabase
-      .from('barbers')
-      .select('id')
-      .eq('profile_id', user.id)
-      .single();
-
-    if (barber) {
-      setBarberId(barber.id);
-      fetchAppointments(barber.id);
-    }
-    setLoading(false);
-  }
-
-  async function fetchAppointments(id: string) {
+  const fetchAppointments = useCallback(async (id: string) => {
     const { data, error } = await supabase
       .from('appointments')
       .select(`
@@ -54,7 +37,24 @@ export default function StaffDashboard() {
     } else {
       setAppointments(data || []);
     }
-  }
+  }, []);
+
+  const fetchBarberId = useCallback(async () => {
+    const { user } = await getCurrentUser();
+    if (!user) return;
+
+    const { data: barber } = await supabase
+      .from('barbers')
+      .select('id')
+      .eq('profile_id', user.id)
+      .single();
+
+    if (barber) {
+      setBarberId(barber.id);
+      fetchAppointments(barber.id);
+    }
+    setLoading(false);
+  }, [fetchAppointments]);
 
   const updateStatus = async (appointmentId: string, status: string) => {
     const { error } = await supabase
@@ -74,7 +74,7 @@ export default function StaffDashboard() {
       fetchBarberId();
     });
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [fetchBarberId]);
 
   const statusColors = {
     pending: 'bg-yellow-100 text-yellow-700',

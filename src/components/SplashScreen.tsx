@@ -16,7 +16,6 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
-    let mounted = true;
 
     const startCounter = () => {
       interval = setInterval(() => {
@@ -34,7 +33,6 @@ export function SplashScreen({ onComplete }: SplashScreenProps) {
 
     return () => {
       clearInterval(interval);
-      mounted = false;
     };
   }, []);
 

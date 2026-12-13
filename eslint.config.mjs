@@ -1,7 +1,7 @@
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTypeScript from 'eslint-config-next/typescript';
 
-export default [
+const eslintConfig = [
   ...nextVitals,
   ...nextTypeScript,
   {
@@ -13,6 +13,14 @@ export default [
       'next-env.d.ts',
       'tsconfig.tsbuildinfo',
     ],
+  },
+  {
+    rules: {
+      // Legacy turntable/showcase components use external CDN URLs directly.
+      '@next/next/no-img-element': 'off',
+      // App Router loads Google Fonts in app/layout.tsx without pages/_document.js.
+      '@next/next/no-page-custom-font': 'off',
+    },
   },
   {
     files: ['tests/**/*.{ts,tsx}'],
@@ -28,3 +36,5 @@ export default [
     },
   },
 ];
+
+export default eslintConfig;
