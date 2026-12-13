@@ -6,6 +6,13 @@ const MIGRATIONS = [
   'supabase/migrations/20261130000100_phase2_baseline.sql',
   'supabase/migrations/20261130000200_phase2_identity_foundation.sql',
   'supabase/migrations/20261130000300_phase2_rls_hardening.sql',
+  'supabase/migrations/20261213000100_phase3_supply_discovery.sql',
+  'supabase/migrations/20261213000200_phase3_supply_rls.sql',
+  'supabase/migrations/20261213000300_phase4_provider_onboarding.sql',
+  'supabase/migrations/20261213000400_phase5_booking_engine.sql',
+  'supabase/migrations/20261213000500_phase6_payments_ledger.sql',
+  'supabase/migrations/20261213000600_phase7_admin_operations.sql',
+  'supabase/migrations/20261213000700_phase8_customer_reviews_notifications.sql',
 ];
 
 export type ActorRole = 'anon' | 'authenticated' | 'service_role' | 'postgres';

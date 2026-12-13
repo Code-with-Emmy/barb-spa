@@ -8,6 +8,7 @@ import { DiscoverHero } from "@/components/discover/DiscoverHero";
 import { DiscoverHowShowcase } from "@/components/discover/DiscoverHowShowcase";
 import { DiscoverKollektivaTeam } from "@/components/discover/DiscoverKollektivaTeam";
 import { DiscoverSteps } from "@/components/discover/DiscoverSteps";
+import { DiscoverFooter } from "@/components/discover/DiscoverFooter";
 
 export default function Home() {
   const [isLight, setIsLight] = useState(true);
@@ -82,6 +83,8 @@ export default function Home() {
 
         <DiscoverSteps />
       </main>
+
+      <DiscoverFooter />
     </div>
   );
 }

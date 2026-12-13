@@ -86,7 +86,7 @@ async function seedFixtures() {
 beforeEach(async () => {
   db = await createTestDatabase();
   await seedFixtures();
-});
+}, 30_000);
 
 afterEach(async () => {
   await db.close();

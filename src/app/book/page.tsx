@@ -425,7 +425,6 @@ function ProgressiveBookInner() {
     }
   };
 
-  const frontTurntablePerson = TEAM_ARTISANS[activeIdx];
   const degNumber = Math.round(mod1(displayAng) * 360) % 360;
   const degStr = String(degNumber).padStart(3, "0");
 

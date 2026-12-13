@@ -20,6 +20,7 @@ describe('landing page preservation', () => {
       'DiscoverHowShowcase',
       'DiscoverKollektivaTeam',
       'DiscoverSteps',
+      'DiscoverFooter',
     ]) {
       expect(page).toContain(section);
     }

@@ -1,33 +1,31 @@
 # Barb Spa — Existing Project Audit
 
-**Document version:** 1.0  
-**Audit date:** 30 November 2026  
+**Document version:** 1.1 (Updated for current `feature/phase-2-security-foundation` state)  
+**Audit date:** 13 December 2026  
 **Repository:** `Code-with-Emmy/barb-spa`  
-**Audited revision:** `2c264b5` (`feat: Discover Barber & Spa landing, progressive booking, SaaS roles, and Vercel fix`)  
+**Audited branch / revision:** `feature/phase-2-security-foundation` (`19b61ec`)  
 **Live site reviewed:** https://barb-spa.vercel.app/  
-**Audit branch:** `docs/phase-1-audit` (created from `main`; no production deployment was performed)
+**Audit scope:** Full repository inspection, local verification only (no production deployment or live DB changes)
 
 ---
 
 ## 1. Executive summary
 
-Barb Spa is currently a **single-tenant, frontend-led Next.js demonstration of a salon booking experience**, not a transactional marketplace.
+Barb Spa is currently a **Next.js 16 + Supabase application with a hardened Phase 2 identity/security foundation and a frontend-led salon/spa booking UI**, not yet a complete transactional marketplace.
 
-The visual layer is distinctive and substantially developed. The landing page, the animated "Discover" brand experience, and the five-stage visual booking flow are real, polished, and responsive. The project compiles and produces a valid production build.
+The visual layer is distinctive and substantially developed. The landing page, the animated "Discover" brand experience, and the five-stage visual booking flow are real, polished, and responsive. In addition, the `feature/phase-2-security-foundation` branch has already closed the initial prototype's critical auth/RLS gaps by introducing `@supabase/ssr` cookie sessions, server-side `requireUser`/`requireRole` guards, `src/middleware.ts`, rate-limited auth API routes, versioned `supabase/migrations/`, security headers, secret/bundle checks, and 110 passing Vitest + PGlite RLS tests.
 
-Underneath the interface, however, the marketplace does not yet exist:
+Underneath the interface, however, the **marketplace domain** does not yet exist:
 
 - Discovery data is **hardcoded** in `src/data/discoverData.ts` (eight fictional professionals, USD prices, Unsplash stock photography).
-- Booking selections are **not persisted**. The confirmation screen is produced from local React state.
-- The Supabase write in the booking flow is best-effort and is expected to fail because no authenticated customer is attached and no anonymous insert policy exists.
-- There is **no payment integration**; "Pay before" is a label change, not a payment.
-- There is **no provider onboarding**, no business/independent distinction, no locations, no at-home services, no approvals, no customer account area, no reviews, and no notifications.
-- The admin and staff dashboards are thin CRUD screens over a five-table prototype schema with client-side route guards.
-- The current database policy set contains a **critical privilege-escalation path**: any authenticated user can update their own `profiles.role` to `admin`.
+- Booking selections in `/book` are **not persisted** in a marketplace booking engine; confirmation is produced from local React state, and the best-effort `appointments` insert requires an authenticated customer session and real `barbers`/`services` UUIDs.
+- There is **no payment integration**; "Pay before service" is a UI label, not a verified payment.
+- There is **no provider onboarding**, no business/independent distinction, no locations, no at-home services, no approvals, no reviews, and no notifications.
+- The admin and staff dashboards are still thin CRUD screens over the five-table prototype schema (plus `customer_profiles`, `customer_addresses`, and `admin_activity_logs` added in Phase 2).
 
-The existing design system, landing experience, and component vocabulary are valuable and should be retained. The data, authorization, booking, and payment layers need to be replaced or extended before the product can accept real customers or money.
+The existing design system, landing experience, and Phase 2 security/auth foundation are valuable and should be retained. The supply catalog, provider onboarding, server-authoritative booking engine, and verified NGN payment layer remain to be built in Phases 3–6.
 
-**Overall classification:** visually strong prototype / pre-marketplace foundation. Not production-transactional.
+**Overall classification:** hardened auth/security foundation + strong UI prototype. Not yet production-transactional.
 
 ---
 
@@ -39,9 +37,10 @@ The audit was performed by:
 2. Checking Git history, tracked files, branch state, and deployment configuration.
 3. Reading the live site at `https://barb-spa.vercel.app/`.
 4. Running local verification only:
-   - `npx tsc --noEmit` — **passed**
-   - `npm run build` — **passed** (Next.js 16.2.12, 11 static routes generated)
-   - `npm run lint` — **failed** (script is incompatible with the installed Next.js version)
+   - `npm run typecheck` (`next typegen && tsc --noEmit`) — **passed**
+   - `npm run lint` (`eslint .`) — **passed** (0 errors, 23 warnings)
+   - `npm run secrets:check` — **passed** (112 tracked files checked, no secrets detected)
+   - `npm test` (`vitest run`) — **passed** (10 test files, 110 tests including 28 PGlite Postgres RLS tests)
 5. Inspecting environment variable **names and lengths only**, without exposing values or secrets.
 
 No production environment variable was changed, no production database was queried, no payment was triggered, and no deployment was made.
@@ -70,13 +69,13 @@ No production environment variable was changed, no production database was queri
 | Tests | None | No test runner, no test files |
 | CI/CD | None in repository | Vercel Git integration only |
 
-### 3.2 Runtime shape
+### 3.2 Runtime shape (current `feature/phase-2-security-foundation` state)
 
-- Every route is a **client component** (`"use client"`), including the landing page, dashboards, and booking flow.
-- Next.js pre-renders the routes as **static content**; there is no server-side data fetching, no route handler, no server action, no middleware, and no API layer in the repository.
-- All Supabase reads and writes happen **directly from the browser** using the public anon key.
-- There is no server-owned trust boundary. Security depends entirely on Supabase Row Level Security (RLS), which is currently incomplete and partly unsafe.
-- The application has an intentional "unconfigured demo mode": if Supabase environment variables are absent, the Supabase client points at `https://placeholder.supabase.co`, and login/signup redirect users into the app without authentication.
+- **Public UI routes** (`/`, `/book`, `/auth/login`, `/auth/signup`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/verify-email`) are client-rendered or interactive, while **protected routes** (`/account`, `/admin/dashboard/*`, `/staff/dashboard/*`) are wrapped in Server Component layouts/pages (`requireUser` / `requireRole`) backed by `src/middleware.ts`.
+- **Server API routes** now exist for auth (`POST /api/auth/login`, `signup`, `logout`, `forgot-password`, `reset-password`, `resend-verification`, `GET /auth/callback`) and health (`GET /api/health`), with Zod validation and in-process rate limiting.
+- **Supabase clients** are split into `src/lib/supabase/client.ts` (browser), `server.ts` (SSR cookies), `middleware.ts`, and `admin.ts` (guarded by `server-only`), with `src/lib/supabase.ts` kept as a browser-only compatibility re-export.
+- **Marketplace domain mutations** (booking persistence, availability, payments) are not yet server-authoritative: `/book` still runs in the browser and admin/staff dashboard pages still query Supabase directly from the browser.
+- If Supabase environment variables are absent (`isSupabaseConfigured === false`), the client uses placeholder values and auth APIs return `503`.
 
 ### 3.3 Project structure
 
@@ -126,14 +125,15 @@ supabase-schema.sql                  5-table prototype schema + RLS
 |---|---|---|---|
 | `/` | Discover landing page | **Working** | Real GSAP animation, preloader, theme toggle, hero, showcase, team, how-to-book sections. Content is hardcoded. |
 | `/book` | Five-stage booking flow | **Visual demo only** | Selection and confirmation work in the browser. No durable booking, no payment, no availability, no auth. |
-| `/auth/login` | Customer/provider login | **Partially working** | Supabase login works if configured. Without Supabase it bypasses login. Role routing is based on a client-side profile read. |
-| `/auth/signup` | Customer/provider signup | **Partially working** | Creates a Supabase auth user when configured. Provider role is not reliably persisted (see §6). No email verification UX, onboarding, or terms. |
-| `/admin/dashboard` | Admin overview | **Partially working** | Counts and a revenue estimate from the prototype schema. Client-side admin gate. Revenue calculation is inaccurate. |
+| `/account` | Protected customer account | **Working (Phase 2)** | Server-rendered (`requireUser`), shows profile, verification state, saved addresses (`customer_addresses`). |
+| `/auth/login` | Customer/provider login | **Working (Phase 2)** | Calls `POST /api/auth/login` with server-side role redirect and rate limiting. |
+| `/auth/signup` | Customer/provider signup | **Working (Phase 2)** | Calls `POST /api/auth/signup`; stores onboarding intent in metadata while DB trigger always provisions `customer`. |
+| `/admin/dashboard` | Admin overview | **Partially working** | Protected server-side by `requireRole(['admin'])`, but client page still reads prototype tables and calculates inaccurate revenue. |
 | `/admin/dashboard/barbers` | Barber CRUD | **Partially working** | Create/edit/delete/activate barbers, upload to public bucket. Depends on admin RLS and manual role assignment. |
 | `/admin/dashboard/services` | Service CRUD | **Partially working** | Global service catalog, USD prices, three categories (`haircut`, `spa`, `package`). No provider ownership. |
 | `/admin/dashboard/appointments` | Appointment management | **Partially working** | Edit status/notes, hard-delete. No audit trail, no payment context, no refunds, no state-machine enforcement. |
 | `/admin/dashboard/settings` | Linked from sidebar | **Broken** | Route does not exist; clicking it produces a 404. |
-| `/staff/dashboard` | Provider/staff appointments | **Broken for normal staff** | The UI reads appointments and offers confirm/complete actions, but the RLS policy has no UPDATE permission for staff, so status changes fail. |
+| `/staff/dashboard` | Provider/staff appointments | **Partially working (Phase 2)** | Protected server-side by `requireRole(['staff', 'admin'])`; Phase 2 RLS migration added `appointments_update_staff`, though mobile layout and provider onboarding are still missing. |
 
 ---
 

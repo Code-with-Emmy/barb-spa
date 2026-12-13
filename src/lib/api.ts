@@ -41,9 +41,13 @@ export function isPathAllowedForRole(
 ): boolean {
   if (role === 'admin') return true;
   if (role === 'staff') {
-    return pathname.startsWith('/staff') || pathname.startsWith('/account');
+    return (
+      pathname.startsWith('/staff') ||
+      pathname.startsWith('/provider') ||
+      pathname.startsWith('/account')
+    );
   }
-  return pathname.startsWith('/account');
+  return pathname.startsWith('/account') || pathname.startsWith('/provider');
 }
 
 /** Resolves the canonical site origin for auth email redirects. */

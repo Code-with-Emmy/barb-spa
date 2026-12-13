@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { isSupabaseConfigured } from '@/lib/supabase/config';
 import { isMonitoringConfigured } from '@/lib/monitoring';
+import { isPaystackConfigured } from '@/lib/payments/paystack';
+import { getPilotFeatureFlags } from '@/lib/config/feature-flags';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,6 +12,8 @@ export const dynamic = 'force-dynamic';
  * exposes no configuration values, only whether optional services are wired.
  */
 export async function GET() {
+  const features = getPilotFeatureFlags();
+
   return NextResponse.json(
     {
       status: 'ok',
@@ -17,7 +21,14 @@ export async function GET() {
       checks: {
         app: 'ok',
         supabaseConfigured: isSupabaseConfigured,
+        paystackConfigured: isPaystackConfigured(),
         monitoringConfigured: isMonitoringConfigured(),
+      },
+      features: {
+        discoveryEnabled: features.discoveryEnabled,
+        bookingEnabled: features.bookingEnabled,
+        paymentsEnabled: features.paymentsEnabled,
+        atHomeEnabled: features.atHomeEnabled,
       },
     },
     {

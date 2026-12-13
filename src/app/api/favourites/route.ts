@@ -1,0 +1,43 @@
+import { NextResponse } from 'next/server';
+import { enforceRateLimit, jsonError } from '@/lib/api';
+import { getAuthContext } from '@/lib/auth-server';
+import { toggleFavouriteSchema } from '@/lib/validation/customer';
+import { toggleFavouriteProvider } from '@/lib/services/customer-service';
+
+export const runtime = 'nodejs';
+export const dynamic = 'force-dynamic';
+
+export async function POST(request: Request) {
+  const limited = enforceRateLimit(request, 'favourites:toggle', 40, 60_000);
+  if (limited) return limited;
+
+  const ctx = await getAuthContext();
+  if (!ctx.user) {
+    return jsonError('Authentication required.', 401);
+  }
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonError('Invalid JSON payload.', 400);
+  }
+
+  const parsed = toggleFavouriteSchema.safeParse(body);
+  if (!parsed.success) {
+    return jsonError('Valid providerId is required.', 400);
+  }
+
+  try {
+    const result = await toggleFavouriteProvider(
+      ctx.user.id,
+      parsed.data.providerId,
+    );
+    return NextResponse.json(result, { status: 200 });
+  } catch (err) {
+    return jsonError(
+      err instanceof Error ? err.message : 'Unable to update favourites.',
+      400,
+    );
+  }
+}

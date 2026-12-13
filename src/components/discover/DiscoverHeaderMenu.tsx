@@ -391,6 +391,12 @@ export function DiscoverHeaderMenu({
             >
               <span className="u-small-text-1 u-fonts-50">Explore</span>
               <div className="flex flex-col gap-[0.2rem]">
+                <Link
+                  href="/discover"
+                  className="u-title-3 text-[var(--fonts-100)] no-underline transition-opacity hover:opacity-65"
+                >
+                  <HoverStagger text="Browse Marketplace" />
+                </Link>
                 <a
                   href="#how"
                   className="u-title-3 text-[var(--fonts-100)] no-underline transition-opacity hover:opacity-65"

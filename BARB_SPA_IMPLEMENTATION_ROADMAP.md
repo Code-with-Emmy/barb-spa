@@ -1,8 +1,8 @@
 # Barb Spa — Implementation Roadmap
 
-**Document version:** 1.0  
-**Status:** Proposed for approval  
-**Baseline:** Phase 1 audit complete; no production changes made  
+**Document version:** 1.1  
+**Status:** Phase 1 & Phase 2 foundation present on `feature/phase-2-security-foundation`; ready for Phase 3 approval  
+**Baseline:** Phase 1 audit + Phase 2 security/auth/RLS foundation implemented locally; no production changes made  
 **Delivery model:** modular monolith on Next.js + Supabase + Vercel
 
 ---
